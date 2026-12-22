@@ -1,0 +1,37 @@
+{
+  "name": "issue-scrub-cli",
+  "version": "0.2.0",
+  "description": "Local log redaction with structured data, configurable detection, CI checks, and offline studio.",
+  "type": "module",
+  "main": "src/scrub.js",
+  "exports": "./src/scrub.js",
+  "bin": {
+    "issue-scrub": "./bin/issue-scrub.js"
+  },
+  "scripts": {
+    "test": "node --test",
+    "start": "node bin/issue-scrub.js",
+    "build:studio": "node scripts/build-studio.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "files": [
+    "src",
+    "bin",
+    "studio/index.html",
+    "README.md",
+    "LICENSE",
+    "CHANGELOG.md",
+    "SECURITY.md"
+  ],
+  "keywords": [
+    "redaction",
+    "privacy",
+    "logs",
+    "github",
+    "diagnostics",
+    "cli"
+  ],
+  "license": "MIT"
+}

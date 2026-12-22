@@ -1,0 +1,17 @@
+ISSUESCRUB v0.2.0 - START HERE
+=============================
+
+FASTEST WAY (NO INSTALLATION)
+1. Extract the entire ZIP.
+2. Open studio/index.html in your regular web browser.
+3. Click Load demo, then Redact logs.
+4. Test your own UTF-8 text files after verifying they are safe to process locally.
+5. Review all output before copying or downloading.
+
+DEVELOPERS
+From the extracted folder with Node.js 18+ installed:
+  node bin/issue-scrub.js examples/demo.txt --profile strict --report
+  node --test
+
+Read README.md for options, integration, and known limitations.
+This version is a best-effort tool, not a guarantee that sensitive data has been removed.

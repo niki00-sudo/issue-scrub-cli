@@ -1,0 +1,33 @@
+name: IssueScrub Check
+description: Check a local text or structured fixture for supported sensitive patterns without printing its contents.
+branding:
+  icon: shield
+  color: green
+inputs:
+  file:
+    description: UTF-8 file in the workflow workspace, preferably a synthetic or generated fixture
+    required: true
+  profile:
+    description: balanced or strict
+    required: false
+    default: balanced
+  format:
+    description: text, json, or jsonl
+    required: false
+    default: text
+runs:
+  using: composite
+  steps:
+    - name: Check for supported patterns
+      shell: bash
+      env:
+        ISSUE_SCRUB_FILE: ${{ inputs.file }}
+        ISSUE_SCRUB_PROFILE: ${{ inputs.profile }}
+        ISSUE_SCRUB_FORMAT: ${{ inputs.format }}
+      run: |
+        if [[ -z "$ISSUE_SCRUB_FILE" || "$ISSUE_SCRUB_FILE" == "-" ]]; then
+          echo "Provide a local file; stdin is not supported in this action." >&2
+          exit 1
+        fi
+        if [[ "$ISSUE_SCRUB_FILE" == -* ]]; then ISSUE_SCRUB_FILE="./$ISSUE_SCRUB_FILE"; fi
+        node "$GITHUB_ACTION_PATH/bin/issue-scrub.js" "$ISSUE_SCRUB_FILE" --profile "$ISSUE_SCRUB_PROFILE" --format "$ISSUE_SCRUB_FORMAT" --check
