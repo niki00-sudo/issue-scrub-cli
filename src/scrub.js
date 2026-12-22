@@ -4,6 +4,7 @@ const MARKERS = /(\[REDACTED:[A-Z_]+\])/g;
 const SECRET_KEY = /(?:^|[_-])(?:api[_-]?key|access[_-]?key(?:[_-]?id)?|access[_-]?token|refresh[_-]?token|auth[_-]?token|client[_-]?secret|secret[_-]?key|private[_-]?key|password|passwd|pwd|token|secret|credentials)$/i;
 const SECRET_FIELD = /^(?:apiKey|accessKey|accessKeyId|accessToken|refreshToken|authToken|clientSecret|secretKey|privateKey|password|passwd|pwd|token|secret|credentials|authorization|proxyAuthorization|cookie|setCookie|xApiKey|xAuthToken|sessionToken|bearerToken|dbPassword|sshPrivateKey)$/i;
 const SENSITIVE_HEADER = /^(?:authorization|proxy-authorization|cookie|set-cookie|x-api-key|x-auth-token|x-access-token|private-token|x-amz-security-token)$/i;
+const CARD_FIELD = /^(?:cardnumber|paymentcardnumber|creditcardnumber|debitcardnumber|pan|cardno|creditcardno|debitcardno)$/i;
 const QUERY_KEY = /^(?:api[_-]?key|key|access[_-]?token|refresh[_-]?token|auth[_-]?token|token|password|passwd|client[_-]?secret|secret|signature|sig|x-amz-signature|x-amz-credential|x-amz-security-token)$/i;
 const MAX_DEPTH = 100;
 
@@ -64,13 +65,15 @@ export function scrub(input, options = {}) {
   function textScrub(text) {
     // Remove private key blocks and complete sensitive HTTP header values first.
     text = text.replace(/-----BEGIN(?: [A-Z0-9]+)* PRIVATE KEY-----[\s\S]*?-----END(?: [A-Z0-9]+)* PRIVATE KEY-----/g, () => note('private_key'));
-    text = text.replace(/(^|\n)([ \t]*([A-Za-z-]+)[ \t]*:[ \t]*)([^\r\n]+)/g, (match, start, prefix, key, value) => {
-      if (!SENSITIVE_HEADER.test(key) || isMarked(value.trim())) return match;
+    // Folded HTTP headers can continue on a whitespace-prefixed next line.
+    // Conservatively remove that continuation too. Accept ':' and log-style '='.
+    text = text.replace(/(^|\n)([ \t]*((?:authorization|proxy-authorization|cookie|set-cookie|x-api-key|x-auth-token|x-access-token|private-token|x-amz-security-token))[ \t]*[:=][ \t]*)([^\r\n]*(?:\r?\n[ \t]+[^\r\n]*)*)/gi, (match, start, prefix, key, value) => {
+      if (isMarked(value.trim()) || !value.trim()) return match;
       return `${start}${prefix}${note('header')}`;
     });
     // An HTTP header may be embedded inside a log line. A value can contain
     // spaces or multiple credentials, so conservatively mask its remainder.
-    text = text.replace(/(\b(?:authorization|proxy-authorization|cookie|set-cookie|x-api-key|x-auth-token|x-access-token|private-token|x-amz-security-token)[ \t]*:[ \t]*)([^\r\n]+)/gi, (match, prefix, value) => isMarked(value.trim()) ? match : `${prefix}${note('header')}`);
+    text = text.replace(/(\b(?:authorization|proxy-authorization|cookie|set-cookie|x-api-key|x-auth-token|x-access-token|private-token|x-amz-security-token)[ \t]*[:=][ \t]*)([^\r\n]+(?:\r?\n[ \t]+[^\r\n]*)*)/gi, (match, prefix, value) => isMarked(value.trim()) ? match : `${prefix}${note('header')}`);
     // URLs: scrub complete basic-auth credentials, then named sensitive query parameters.
     text = text.replace(/(\b[a-z][a-z0-9+.-]*:\/\/)([^\s/@]+:[^\s/@]+)(@)/gi, (match, scheme, userinfo, at) => isMarked(userinfo) ? match : `${scheme}${note('url_credentials')}${at}`);
     text = text.replace(/([?&])([A-Za-z0-9_%.-]+)=([^\s&#"'<>]+)/g, (match, sep, key, val) => {
@@ -123,13 +126,24 @@ export function scrub(input, options = {}) {
   function structured(value, depth = 0) {
     if (depth > MAX_DEPTH) throw new TypeError('Structured input exceeds maximum nesting depth');
     if (typeof value === 'string') return textScrub(value);
+    // Safe integers can be checked without silently rounding the original digits.
+    if (typeof value === 'number' && opts.redactCards && Number.isSafeInteger(value) && validCard(String(value))) return note('payment_card');
     if (Array.isArray(value)) return value.map(v => structured(v,depth+1));
     if (value !== null && typeof value === 'object') {
       const result = Object.create(null);
+      const reserved = new Set(Object.keys(value));
       for (const [key, item] of Object.entries(value)) {
-        // Key names are kept to preserve the schema. Sensitive values may be any type.
-        const kind = SENSITIVE_HEADER.test(key) ? 'header' : SECRET_KEY.test(key) || SECRET_FIELD.test(key) ? 'secret' : null;
-        result[key] = kind && !isMarked(item) ? note(kind) : structured(item, depth+1);
+        // Preserve normal schema keys, but redact keys which contain actual
+        // detected data. Reserve unchanged keys and prevent collision/data loss.
+        const sanitized = textScrub(key);
+        let outputKey = sanitized;
+        if (sanitized !== key) {
+          let n = 2;
+          while (reserved.has(outputKey) || Object.hasOwn(result, outputKey)) outputKey = `${sanitized}#${n++}`;
+        }
+        const cardKey = opts.redactCards && CARD_FIELD.test(key.replace(/[_ -]/g,''));
+        const kind = SENSITIVE_HEADER.test(key) ? 'header' : SECRET_KEY.test(key) || SECRET_FIELD.test(key) ? 'secret' : cardKey ? 'payment_card' : null;
+        result[outputKey] = kind && !isMarked(item) ? note(kind) : structured(item, depth+1);
       }
       return result;
     }
