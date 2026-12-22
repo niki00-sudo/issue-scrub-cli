@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.3.0 — Security hardening and batch workflows
+
+- Redacts equals-sign authorization values and folded sensitive header continuations.
+- Detects sensitive JSON property names with collision-safe renaming; strict mode checks safe-integer numeric cards and explicitly named card fields.
+- Directory batch CLI with automatic JSON/JSONL format selection, recursive option, exclusive output directories, bounded inputs and numbered outputs.
+- Offline Studio multi-file review with confirmation per file and dependency-free ZIP export; export blocked if any file fails or is not explicitly reviewed.
+- Counts-only batch manifests without original filenames, and 32 passing local regression tests, including ZIP structure and review workflow tests.
+
+
 ## 0.2.0 — Studio and developer workflows
 
 - Standalone offline Studio with original/output panes, file import, demo, configurable detection, count summary, clipboard and download.
