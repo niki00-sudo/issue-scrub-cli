@@ -1,0 +1,3 @@
+INFO: Synthetic build started
+INFO: Compilation completed successfully
+INFO: Tests passed

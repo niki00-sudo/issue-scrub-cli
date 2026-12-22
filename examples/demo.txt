@@ -1,0 +1,9 @@
+INFO: Starting synthetic diagnostic session
+Contact: developer@example.test
+Authorization: Bearer fictional-token
+Log file: /home/alice/app/debug.txt
+Windows cache: C:\Users\Jane Doe\AppData\Local\demo.log
+API_KEY=fictional-api-key
+Database URL: postgres://alice:fictional@example.test/db
+Connection: 192.0.2.10
+ERROR: An example timeout (code 0x1234)

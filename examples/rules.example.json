@@ -1,0 +1,5 @@
+{
+  "profile": "strict",
+  "format": "text",
+  "customLiterals": ["fictional-internal-name", "demo-private-host"]
+}

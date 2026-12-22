@@ -1,0 +1,2 @@
+{"level":"info","message":"Synthetic test","email":"developer@example.test","accessToken":"fictional-token"}
+{"level":"error","message":"Timeout at 192.0.2.10","code":"0x1234","headers":{"Authorization":"Bearer fictional-token"}}
