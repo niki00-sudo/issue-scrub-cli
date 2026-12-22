@@ -39,7 +39,7 @@ test('rejects unknown options, binary data, and invalid UTF-8', () => {
 
 test('help and version are available without reading stdin', () => {
   assert.match(run(['--help']).stdout, /Usage:/);
-  assert.equal(run(['--version']).stdout.trim(), '0.2.0');
+  assert.equal(run(['--version']).stdout.trim(), '0.3.0');
 });
 
 
@@ -64,3 +64,4 @@ test('config is loaded from a local file and explicit CLI format overrides it', 
     assert.equal(r.stdout,'INFO: [REDACTED:CUSTOM]');
   }finally{rmSync(dir,{recursive:true,force:true});}
 });
+

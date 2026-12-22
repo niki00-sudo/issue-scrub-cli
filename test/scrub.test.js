@@ -115,3 +115,25 @@ test('inline HTTP header values are completely removed',()=>{
   assert.equal(r.text,'INFO request Authorization: [REDACTED:HEADER]\nDEBUG Cookie: [REDACTED:HEADER]');
   assert.equal(r.total,2);
 });
+
+test('equals-sign and folded authorization headers remove complete credentials',()=>{
+  const input='Authorization=Bearer fictional-auth-value\r\nAuthorization: Bearer fictional-first-part\r\n  fictional-second-part\r\nINFO: preserved\r\nTRACE Cookie=session=fictional-cookie; other=fictional-second-cookie';
+  const r=scrub(input);
+  assert.equal(r.text,'Authorization=[REDACTED:HEADER]\r\nAuthorization: [REDACTED:HEADER]\r\nINFO: preserved\r\nTRACE Cookie=[REDACTED:HEADER]');
+  assert.equal(r.counts.header,3);assert.equal(scrub(r.text).total,0);
+});
+
+test('sensitive JSON keys are sanitized without overwriting collisions',()=>{
+  const input=JSON.stringify({'demo1@example.test':'first','demo2@example.test':'second','[REDACTED:EMAIL]':'existing','[REDACTED:EMAIL]#2':'existing2',nested:{'other@example.test':7,normal:'kept'}});
+  const r=scrub(input,{format:'json'});const obj=JSON.parse(r.text);
+  assert.equal(obj['[REDACTED:EMAIL]'],'existing');assert.equal(obj['[REDACTED:EMAIL]#2'],'existing2');assert.equal(obj['[REDACTED:EMAIL]#3'],'first');assert.equal(obj['[REDACTED:EMAIL]#4'],'second');
+  assert.equal(obj.nested['[REDACTED:EMAIL]'],7);assert.equal(obj.nested.normal,'kept');assert.equal(r.counts.email,3);assert.equal(scrub(r.text,{format:'json'}).total,0);
+  assert.ok(!r.text.includes('example.test'));
+});
+
+test('strict structured card detection masks numeric cards and explicitly named fields',()=>{
+  const input='{"cardNumber":4111111111111111,"other":4111111111111111,"pan":1234567890123456789,"customerId":12345,"nested":[4111111111111111]}';
+  const r=scrub(input,{format:'json',profile:'strict'}), obj=JSON.parse(r.text);
+  assert.equal(obj.cardNumber,'[REDACTED:PAYMENT_CARD]');assert.equal(obj.other,'[REDACTED:PAYMENT_CARD]');assert.equal(obj.pan,'[REDACTED:PAYMENT_CARD]');assert.equal(obj.customerId,12345);assert.equal(obj.nested[0],'[REDACTED:PAYMENT_CARD]');assert.equal(r.counts.payment_card,4);
+  assert.equal(JSON.parse(scrub(input,{format:'json'}).text).cardNumber,4111111111111111);
+});
