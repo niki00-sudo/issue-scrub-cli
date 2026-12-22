@@ -1,7 +1,7 @@
 {
   "name": "issue-scrub-cli",
-  "version": "0.2.0",
-  "description": "Local log redaction with structured data, configurable detection, CI checks, and offline studio.",
+  "version": "0.3.0",
+  "description": "Local-first log redaction, offline Studio, structured data, and privacy-conscious batch workflows.",
   "type": "module",
   "main": "src/scrub.js",
   "exports": "./src/scrub.js",

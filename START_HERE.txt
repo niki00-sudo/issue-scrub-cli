@@ -1,4 +1,4 @@
-ISSUESCRUB v0.2.0 - START HERE
+ISSUESCRUB v0.3.0 - START HERE
 =============================
 
 FASTEST WAY (NO INSTALLATION)
@@ -7,10 +7,12 @@ FASTEST WAY (NO INSTALLATION)
 3. Click Load demo, then Redact logs.
 4. Test your own UTF-8 text files after verifying they are safe to process locally.
 5. Review all output before copying or downloading.
+6. For a batch, Select files in the batch workspace, Redact batch, Review each file, mark each Reviewed, then Export ZIP. The ZIP contains numbered sanitized files and a counts-only report.
 
 DEVELOPERS
 From the extracted folder with Node.js 18+ installed:
   node bin/issue-scrub.js examples/demo.txt --profile strict --report
+  node bin/issue-scrub.js --batch examples --output-dir scrubbed-batch --profile strict
   node --test
 
 Read README.md for options, integration, and known limitations.
